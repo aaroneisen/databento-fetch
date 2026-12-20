@@ -8,10 +8,13 @@ python3 fetch_databento.py --symbol NQ --check
 ```
 
 ```
-[databento] GLBX.MDP3 available: 2010-06-06 -> 2026-12-17
-[databento] requesting NQ.v.0 ohlcv-1s  2026-12-07 -> 2026-12-13
-[databento] estimated cost: $4.8312   billable size: 38.44 MB
+[databento] GLBX.MDP3 available: 2010-06-06 00:00:00+00:00 -> 2026-12-20 06:03:22.027493+00:00
+[databento] requesting NQ.v.0 ohlcv-1s  2026-12-13 -> 2026-12-19
+[databento] estimated cost: $0.8687   billable size: 13.33 MB
 ```
+
+That block is a real run, on 2026-12-20. The availability end moves daily, so your own
+dates will differ.
 
 No download, no charge. `metadata.get_cost` and `metadata.get_billable_size` are both free
 calls, so you can scope a pull — narrow the window, drop to a coarser schema, pick a different
@@ -57,8 +60,8 @@ closest to where the liquidity actually is. Calendar roll (`c`) switches on a fi
 This matters more than it looks. If you are reconciling Databento against another vendor,
 most of the disagreement you find will be roll weeks, not bad prices — see
 [databento-vs-tradingview](https://github.com/aaroneisen/databento-vs-tradingview), where
-15 years of NQ agree on 97.1% of bars to the cent and almost every exception lands on one of
-120 roll-week days.
+15 years of NQ agree on 97.1% of bars to the cent, and the exceptions land on just 120
+calendar days — 92% of them within three days of a contract roll.
 
 Note the output is **not** back-adjusted: it is the raw front-month print. For a continuous
 series you can run a strategy over, you have to lift the older contracts by the roll gaps
@@ -72,7 +75,8 @@ cp .env.example .env     # then put your key in it
 ```
 
 or just `export DATABENTO_API_KEY=...`. The key is read from the environment first and from
-`.env` second; `.env` is gitignored.
+`.env` second; `.env` is gitignored. The key is only looked up when a request is about to be
+made, so `--help` works on a fresh clone with nothing configured.
 
 ## Output
 

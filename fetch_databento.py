@@ -38,9 +38,6 @@ def _api_key():
     )
 
 
-KEY = _api_key()
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("start", nargs="?", default=None, help="YYYY-MM-DD (optional)")
@@ -58,10 +55,9 @@ def main():
     DATASET, SCHEMA, STYPE = a.dataset, a.schema, a.stype
     SYMBOL = f"{a.symbol.upper()}.{a.roll}.0"
     OUT = a.out or os.path.join(HERE, "data", f"{a.symbol.lower()}_1s.csv")
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
     args = [x for x in (a.start, a.end) if x]
     check_only = a.check
-    client = db.Historical(KEY)
+    client = db.Historical(_api_key())
 
     rng = client.metadata.get_dataset_range(dataset=DATASET)
     avail_end = pd.Timestamp(rng["end"]) if isinstance(rng, dict) else pd.Timestamp(rng.end)
@@ -71,7 +67,7 @@ def main():
     if len(args) >= 2:
         start, end = args[0], args[1]
     else:
-        # most recent full Mon-Sat trading week ending before availability end
+        # most recent complete Sunday->Saturday week ending before availability end
         end_ts = avail_end.tz_convert("UTC") if avail_end.tzinfo else avail_end.tz_localize("UTC")
         end_day = (end_ts.normalize() - pd.Timedelta(days=1))
         # back up to the most recent Saturday
@@ -89,13 +85,17 @@ def main():
     if check_only:
         return
 
+    out_dir = os.path.dirname(OUT)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+
     data = client.timeseries.get_range(dataset=DATASET, symbols=[SYMBOL], schema=SCHEMA,
                                         start=start, end=end, stype_in=STYPE)
     df = data.to_df().reset_index()
     tcol = "ts_event" if "ts_event" in df.columns else df.columns[0]
     ts = pd.to_datetime(df[tcol], utc=True)
     out = pd.DataFrame({
-        "time": (ts.view("int64") // 1_000_000_000).astype("int64"),
+        "time": (ts.astype("int64") // 1_000_000_000).astype("int64"),
         "open": df["open"].astype(float), "high": df["high"].astype(float),
         "low": df["low"].astype(float), "close": df["close"].astype(float),
         "volume": df["volume"].astype(float),

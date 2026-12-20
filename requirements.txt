@@ -1,2 +1,2 @@
 databento>=0.34
-pandas>=2.0
+pandas>=2.0,<4
